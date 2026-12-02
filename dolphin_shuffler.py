@@ -7,10 +7,11 @@ from rich import print
 from audio_player import AudioManager
 from obs_websockets import OBSWebsocketsManager
 
-# P64 save states work a bit differently from other emulators:
-# There is an "active save slot" at any given time
-# You press 0-9 to swap to a different active slot
-# F5 saves the state to the current active slot, F7 loads state from the active slot
+# This code is modified to work with Dolphin instead of P64
+# Dolphin does have an active save slot and could work the same way, but I found it easier to set up the saves/loads to be the same keypress but with a shift modifier
+# Pressing any of F1-F8 (I only wanted 8 slots, can go up to 10) will load that slot
+# Then shift+F1 will save slot 1, shift+F2 slot 2, etc., and the code will automatically save to the current slot in use
+# This does override your saves so keep a backup if you want to be able to jump back to a starting off point quickly
 
 MINIMUM_SLOT_TIME = 10 # The minimum time we'll play a specific save slot
 MAXIMUM_SLOT_TIME = 30 # The minimum time we'll play a specific save slot
@@ -21,7 +22,7 @@ MAXIMUM_SLOT_TIME = 30 # The minimum time we'll play a specific save slot
 USING_OBS_WEBSOCKETS = False
 OBS_TEXT_SOURCE = "RACES LEFT" # Name this whatever text element you want to be updated in OBS
 
-remaining_slots = ['F1', 'F2', 'F3', 'F4', 'F5', 'F6', 'F7', 'F8']
+remaining_slots = ['F1', 'F2', 'F3', 'F4', 'F5', 'F6', 'F7', 'F8', 'F9']
 current_slot = None  # The current game slot
 previous_slot = None  # The previous game slot
 multiple_slots_remain = True
@@ -56,9 +57,7 @@ def swap_game():
         keyboard.press(current_slot) # Swap to new active slot
         time.sleep(0.05)
         keyboard.release(current_slot)
-        #keyboard.press('F9') # Load the state in the active slot
         time.sleep(0.1)
-        #keyboard.release('F9')
         print(f"\nSWAPPING TO SLOT {current_slot}!")
     elif len(remaining_slots) == 1 and multiple_slots_remain: # If this is the first time we've gotten to the last slot, we swap to it, then set a flag so that we don't swap again
          multiple_slots_remain = False
@@ -67,9 +66,7 @@ def swap_game():
          keyboard.press(current_slot) # Swap to new active slot
          time.sleep(0.05)
          keyboard.release(current_slot)
-         keyboard.press('F9') # Load the state in the active slot
          time.sleep(0.1)
-         keyboard.release('F9')
          print(f"\nSWAPPING TO SLOT {current_slot}!")
     elif len(remaining_slots) == 0: # Challenge completed!
         audio_manager.play_audio("You Have Completed The Challenge.mp3",False,False)
@@ -88,13 +85,12 @@ def swap_game():
 
     # Save the slot
     keyboard.press('shift')
-    time.sleep(0.1)
+    time.sleep(0.1) #Wait 0.1 seconds for the shift press to register before slot press
     keyboard.press(current_slot)
-    print(f"Pressing shift + {current_slot}\n")
-    time.sleep(0.1)
+    time.sleep(0.1) #Wait 0.1 seconds before releasing key presses
     keyboard.release('shift')
     keyboard.release(current_slot)
-    time.sleep(0.1) # Wait 0.1 seconds inbetween save->load, so that P64 can process it
+    time.sleep(0.1) # Wait 0.1 seconds inbetween save->load, so that the emulator can process it
 
     
 
